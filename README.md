@@ -171,12 +171,6 @@ $ mangle renameCall:foo:bar ./src/**/*.ts     # works like a built-in
 
 ## Development
 
-Node is provided via fnm. If it isn't on your PATH:
-
-```sh
-export PATH="$HOME/.local/share/fnm/node-versions/v24.15.0/installation/bin:$PATH"
-```
-
 ```sh
 npm install
 npm test          # run the before/after fixture tests (vitest)
