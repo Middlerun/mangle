@@ -1,6 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { glob } from "tinyglobby";
-import type { Operation } from "./operation.js";
+import type { TransformOperation } from "./operation.js";
 import { buildApi, parserForFile } from "./parser.js";
 
 export interface RunOptions {
@@ -29,7 +29,7 @@ export async function expandGlobs(globs: string[]): Promise<string[]> {
  * back to disk unless `dryRun` is set.
  */
 export async function runOperation(
-  op: Operation,
+  op: TransformOperation,
   operand: string,
   args: string[],
   globs: string[],

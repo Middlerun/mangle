@@ -6,6 +6,8 @@ export interface ParsedArgs {
   version: boolean;
   /** True if running in dry-run mode (-d / --dry-run). */
   dryRun: boolean;
+  /** True if verbose output was requested (-V / --verbose). */
+  verbose: boolean;
   /** The operation spec, split on ":" -> [opName, operand, ...args]. */
   spec?: { operation: string; operand: string; args: string[] };
   /** File globs to apply the transform to. */
@@ -21,6 +23,7 @@ export function parseArgs(argv: string[]): ParsedArgs {
     help: false,
     version: false,
     dryRun: false,
+    verbose: false,
     globs: [],
   };
 
@@ -38,6 +41,10 @@ export function parseArgs(argv: string[]): ParsedArgs {
       case "-d":
       case "--dry-run":
         result.dryRun = true;
+        break;
+      case "-V":
+      case "--verbose":
+        result.verbose = true;
         break;
       default:
         positionals.push(arg);

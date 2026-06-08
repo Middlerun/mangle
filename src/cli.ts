@@ -2,7 +2,8 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "./args.js";
-import { findOperation } from "./registry.js";
+import { loadAllOperations } from "./loadOps.js";
+import { isActionOperation } from "./operation.js";
 import { helpText, operationUsageLine } from "./help.js";
 import { colors } from "./colors.js";
 import { runOperation } from "./runner.js";
@@ -30,16 +31,18 @@ async function main(): Promise<void> {
     return;
   }
 
+  const all = await loadAllOperations();
+
   if (parsed.help || !parsed.spec) {
-    console.log(helpText());
+    console.log(helpText(all));
     return;
   }
 
   const { operation, operand, args } = parsed.spec;
-  const op = findOperation(operation);
+  const op = all.find((o) => o.name === operation);
   if (!op) {
     console.error(`${colors.error("error")}: unknown operation "${operation}"\n`);
-    console.log(helpText());
+    console.log(helpText(all));
     process.exit(1);
   }
 
@@ -51,6 +54,20 @@ async function main(): Promise<void> {
       `invalid ${colors.operation(op.name)} spec: ${message}\n` +
         `  usage: mangle ${operationUsageLine(op)} ${colors.dim("<glob...>")}`,
     );
+  }
+
+  // Action operations (e.g. customOpCreate) perform their own work and don't
+  // transform the file globs.
+  if (isActionOperation(op)) {
+    try {
+      await op.run(operand, args, {
+        verbose: parsed.verbose,
+        existingNames: all.map((o) => o.name),
+      });
+    } catch (err) {
+      fail(err instanceof Error ? err.message : String(err));
+    }
+    return;
   }
 
   if (parsed.globs.length === 0) {

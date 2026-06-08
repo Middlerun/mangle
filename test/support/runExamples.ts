@@ -1,22 +1,14 @@
 import { it, expect } from "vitest";
-import type { Operation } from "../../src/operation.js";
+import type { TransformOperation } from "../../src/operation.js";
 import { buildApi } from "../../src/parser.js";
-
-/** Normalize whitespace so trivial formatting differences don't fail tests. */
-function normalize(code: string): string {
-  return code
-    .split("\n")
-    .map((line) => line.replace(/\s+$/, ""))
-    .join("\n")
-    .trim();
-}
+import { normalizeCode } from "../../src/normalize.js";
 
 /**
  * Register the standard suite for an operation: run each before/after fixture
  * through its transform, and check that every fixture's operand/args validate.
  * Call this from inside a `describe` block in the operation's own test file.
  */
-export function runExamples(op: Operation): void {
+export function runExamples(op: TransformOperation): void {
   op.examples.forEach((example, i) => {
     it(`example ${i + 1}: ${example.description}`, () => {
       const api = buildApi("tsx");
@@ -28,7 +20,7 @@ export function runExamples(op: Operation): void {
       );
       // `undefined` means "no change", which should equal `before`.
       const actual = output === undefined ? example.before : output;
-      expect(normalize(actual)).toBe(normalize(example.after));
+      expect(normalizeCode(actual)).toBe(normalizeCode(example.after));
     });
   });
 

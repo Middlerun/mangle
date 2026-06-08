@@ -19,6 +19,7 @@ mangle <operation>:<operand>:<args...> <glob...>
 
 Flags:
   -d, --dry-run    Show what would change without writing files
+  -V, --verbose    Show extra detail (e.g. during customOpCreate)
   -h, --help       Show help and list available operations
   -v, --version    Show the version
 ```
@@ -117,6 +118,57 @@ Removes a prop from every JSX element named `componentName`. Member elements
 <Button title="x" />
 ```
 
+## Creating your own operations
+
+You can generate a new operation from examples — no coding required — with the
+`customOpCreate` meta-operation. It uses the [Claude Code
+CLI](https://docs.claude.com/claude-code) (`claude`) to write and self-test the
+transform.
+
+```
+mangle customOpCreate:myCustomOperation
+```
+
+You'll be prompted for:
+
+1. a one-line **description** of the transform,
+2. a **before** snippet, then a line containing just `---`,
+3. an **after** snippet, then a line containing just `---`.
+
+mangle sends these to Claude, then runs the generated transform against your
+snippets. If it doesn't reproduce your `before → after`, mangle feeds the
+failure back to Claude and retries (up to 3 times). On success the operation is
+saved and immediately usable:
+
+```
+$ mangle customOpCreate:renameCall
+Describe the transform: rename calls of a function, keeping the arguments
+Paste the BEFORE snippet, then a line with just --- :
+foo(a, b);
+---
+Paste the AFTER snippet, then a line with just --- :
+bar(a, b);
+---
+Generating the operation with Claude…
+Testing against your snippets…
+✓ created renameCall (~/.config/mangle/operations/renameCall.mjs)
+  usage: mangle renameCall:foo:bar <glob...>
+
+$ mangle renameCall:foo:bar ./src/**/*.ts     # works like a built-in
+```
+
+- Custom operations are stored as `.mjs` files under
+  `${XDG_CONFIG_HOME:-~/.config}/mangle/operations/`, loaded at startup, and
+  listed under **Custom operations** in `mangle -h`.
+- Pass `--verbose` to see the generated module and per-attempt diffs.
+- If all retries fail, the last attempt is kept as `<name>.mjs.rejected` for you
+  to fix by hand (rename it to drop the `.rejected` suffix once it works).
+- A malformed custom op is skipped with a warning and never breaks the CLI.
+
+> **Note:** custom operation files are executed in-process when mangle starts
+> and during transforms — treat the operations directory like a plugins folder
+> and only keep operations there that you trust.
+
 ## Development
 
 Node is provided via fnm. If it isn't on your PATH:
@@ -132,12 +184,20 @@ npm run build     # compile to dist/
 npm run dev -- functionRemoveArg:foo:0 './src/**/*.ts' --dry-run
 ```
 
-## Adding an operation
+## Adding a built-in operation
 
 1. Create a file under `src/operations/` exporting a class that extends
-   `Operation` (see `src/operation.ts`). Implement the name, description,
-   `argSpec`, `validate`, `transform`, `usage`, and before/after `examples`.
+   `Operation` (see `src/operation.ts`). Implement `name`, `category`,
+   `description`, `operandSpec`, `argSpec`, `validate`, `transform`, `usage`, and
+   before/after `examples`.
 2. Register an instance in `src/registry.ts`.
 
-The `examples` are automatically picked up as unit tests, and the operation
-appears in the help listing with a colorized usage example.
+The `examples` are automatically picked up as unit tests (via `runExamples`),
+and the operation appears in the help listing grouped by `category` with a
+colorized usage example.
+
+Operations come in two kinds (`src/operation.ts`): a **`TransformOperation`**
+(the common case — rewrites the globbed files) and an **`ActionOperation`**
+(performs its own side-effecting work and ignores globs, like `customOpCreate`).
+End-users author `TransformOperation`s at runtime via `customOpCreate`; the
+generated modules are plain objects implementing the same contract.
