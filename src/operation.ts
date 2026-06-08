@@ -42,6 +42,12 @@ export abstract class Operation {
   abstract readonly description: string;
 
   /**
+   * Group heading the operation is listed under in the help output, e.g.
+   * "Function operations".
+   */
+  abstract readonly category: string;
+
+  /**
    * Name of the operand this operation accepts. Used for help text only
    * (e.g. ["functionName"]).
    */

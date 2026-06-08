@@ -16,6 +16,7 @@ const IDENTIFIER_RE = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
  */
 export class FunctionRemoveArg extends Operation {
   readonly name = "functionRemoveArg";
+  readonly category = "Function operations";
   readonly description =
     "Remove the argument at <argIndex> from every call to <funcName>";
   readonly operandSpec = "funcName";

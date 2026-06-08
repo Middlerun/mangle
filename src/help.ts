@@ -27,17 +27,33 @@ export function helpText(): string {
   lines.push(`  -v, --version    ${colors.dim("Show the version")}`);
   lines.push("");
   lines.push(colors.heading("OPERATIONS"));
-  for (const op of operations) {
-    const argHint = op.argSpec.length
-      ? colors.separator(":") + op.argSpec.map((a) => colors.arg(`<${a}>`)).join(colors.separator(":"))
-      : "";
-    lines.push(
-      `  ${colors.operation(op.name)}${colors.separator(":")}${colors.operand(`<${op.operandSpec}>`)}${argHint}`,
-    );
-    lines.push(`      ${colors.dim(op.description)}`);
-    lines.push(`      ${colors.dim("e.g.")} mangle ${operationUsageLine(op)} ${colors.dim("./src/**/*.ts")}`);
-    lines.push("");
+  lines.push("");
+  for (const [category, ops] of groupByCategory(operations)) {
+    lines.push(`  ${colors.heading(category)}`);
+    for (const op of ops) {
+      const argHint = op.argSpec.length
+        ? colors.separator(":") + op.argSpec.map((a) => colors.arg(`<${a}>`)).join(colors.separator(":"))
+        : "";
+      lines.push(
+        `    ${colors.operation(op.name)}${colors.separator(":")}${colors.operand(`<${op.operandSpec}>`)}${argHint}`,
+      );
+      lines.push(`        ${colors.dim(op.description)}`);
+      lines.push(`        ${colors.dim("e.g.")} mangle ${operationUsageLine(op)} ${colors.dim("./src/**/*.ts")}`);
+      lines.push("");
+    }
   }
 
   return lines.join("\n");
+}
+
+/** Group operations by their `category`, preserving the order in which each
+ * category is first encountered in the registry. */
+function groupByCategory(ops: Operation[]): Map<string, Operation[]> {
+  const groups = new Map<string, Operation[]>();
+  for (const op of ops) {
+    const existing = groups.get(op.category);
+    if (existing) existing.push(op);
+    else groups.set(op.category, [op]);
+  }
+  return groups;
 }
